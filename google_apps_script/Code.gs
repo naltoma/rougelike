@@ -6,7 +6,9 @@
  */
 
 // ===== 設定 =====
-const SPREADSHEET_BASE_NAME = 'ローグライク演習_セッションログ';
+// 年度・学期ごとに変更すること（同名のスプレッドシートが既存の場合、
+// SHARED_FOLDER_IDの設定に関わらずそのファイルが再利用され、新しいフォルダには移動されない）
+const SPREADSHEET_BASE_NAME = 'log_';
 const SHARED_FOLDER_ID = null; // 共有フォルダID（設定により変更可能）
 const HEADER_ROW = [
   '学生ID', 'ステージ', '終了日時', '完了フラグ', 'アクション数', 'コード行数', '解法コード'

@@ -8,6 +8,7 @@ Google Apps Scriptのwebhookエンドポイントにセッションログを送�
 
 import json
 import logging
+import re
 import time
 import requests
 from typing import List, Dict, Any, Optional
@@ -76,12 +77,15 @@ class WebhookConfigManager:
             return False
         
         # Google Apps Script URLの基本的な検証
+        # 通常形式: script.google.com/macros/s/{id}/exec
+        # Google Workspace（組織）アカウント形式: script.google.com/a/macros/{domain}/s/{id}/exec
         valid_patterns = [
-            'script.google.com/macros/s/',
-            'script.googleusercontent.com/macros/s/'
+            r'script\.google\.com/macros/s/',
+            r'script\.google\.com/a/macros/[^/]+/s/',
+            r'script\.googleusercontent\.com/macros/s/',
         ]
-        
-        return any(pattern in url for pattern in valid_patterns)
+
+        return any(re.search(pattern, url) for pattern in valid_patterns)
     
     def get_student_id(self) -> Optional[str]:
         """学生ID取得"""
