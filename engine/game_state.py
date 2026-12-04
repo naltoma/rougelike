@@ -894,6 +894,7 @@ class GameStateManager:
                 position=Position(item.position.x, item.position.y),
                 item_type=item.item_type,
                 name=item.name,
+                value=item.value,
                 effect=item.effect.copy(),
                 auto_equip=item.auto_equip,
                 damage=item.damage  # v1.2.12: For bomb items
