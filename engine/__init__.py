@@ -675,7 +675,8 @@ class Stage:
     player_stamina: Optional[int] = None  # v1.2.13: ステージ固有のスタミナ
     player_max_stamina: Optional[int] = None  # v1.2.13: ステージ固有の最大スタミナ
     victory_conditions: Optional[List[Dict[str, str]]] = None  # 勝利条件リスト
-    
+    error_handling: Optional[Dict[str, Any]] = None  # v1.2.14: ステージ固有の特殊エラー条件設定
+
     def __post_init__(self):
         """バリデーション"""
         if not self.id:

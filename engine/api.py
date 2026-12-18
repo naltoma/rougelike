@@ -189,7 +189,8 @@ class APILayer:
                 player_stamina=stage.player_stamina,  # v1.2.13
                 player_max_stamina=stage.player_max_stamina,  # v1.2.13
                 stage_id=stage_id,  # ⚠️ 重要: Stage11の特殊処理のためにstage_idを渡す
-                victory_conditions=stage.victory_conditions  # 勝利条件を渡す
+                victory_conditions=stage.victory_conditions,  # 勝利条件を渡す
+                error_config=stage.error_handling  # v1.2.14: 特殊エラー条件設定を渡す
             )
             
             # API制限設定

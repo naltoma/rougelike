@@ -284,30 +284,47 @@ class AttackCommand(Command):
                 result=CommandResult.FAILED,
                 message=message
             )
+        elif self._is_special_2x3_guarded(enemy, game_state):
+            # v1.2.14: 2x3特殊敵(shadow_lord)は大型敵(2x2/3x3)を全て撃破する前に
+            # 直接攻撃すると即座に反撃を受け、プレイヤーが即死する
+            player.hp = 0
+            result = AttackResult(
+                result=CommandResult.SUCCESS,
+                message="2x3特殊敵の反撃！大型敵を先に撃破していないため即死した",
+                damage_dealt=0,
+                target_defeated=False,
+                target_hp_remaining=enemy.hp,
+                extra_data={
+                    "enemy_position": enemy.position,
+                    "enemy_type": enemy.enemy_type.value,
+                    "player_defeated": True,
+                    "violation_type": "no_key_attack"
+                }
+            )
         else:
             # 攻撃実行
             damage = player.attack_power
             actual_damage = enemy.take_damage(damage, attacker_position=player.position)
-            
+
             defeated = not enemy.is_alive()
             if defeated:
                 # 敵を削除
                 game_state.enemies.remove(enemy)
-            
+
             # カウンター攻撃処理は _process_enemy_turns で統一処理
             # AttackCommand での即座の反撃は無効化（重複攻撃を防ぐ）
             counter_message = ""
             counter_damage = 0
             player_defeated = False
-            
-            
+
+
             # メッセージ構築
             base_message = f"敵に{actual_damage}ダメージを与えました"
             if defeated:
                 base_message += "（敵を倒した）"
             else:
                 base_message += " → 敵のターンで反撃があります"
-            
+
             result = AttackResult(
                 result=CommandResult.SUCCESS,
                 message=base_message,
@@ -316,14 +333,25 @@ class AttackCommand(Command):
                 target_hp_remaining=enemy.hp if not defeated else 0,
                 extra_data={
                     "enemy_position": enemy.position,
+                    "enemy_type": enemy.enemy_type.value,
                     "counter_damage": counter_damage,
                     "player_defeated": player_defeated
                 }
             )
-        
+
         self.executed = True
         self.result = result
         return result
+
+    def _is_special_2x3_guarded(self, enemy, game_state: GameState) -> bool:
+        """special_2x3敵が大型敵未撃破の前提条件ガード下にあるかチェック"""
+        if not hasattr(enemy, 'enemy_type') or enemy.enemy_type.value != "special_2x3":
+            return False
+
+        return any(
+            hasattr(e, 'enemy_type') and e.enemy_type.value in ("large_2x2", "large_3x3") and e.is_alive()
+            for e in game_state.enemies
+        )
     
     def undo(self, game_state: GameState) -> bool:
         """攻撃は基本的に取り消し不可"""

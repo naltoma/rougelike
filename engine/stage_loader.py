@@ -468,6 +468,9 @@ class StageLoader:
         # 勝利条件の抽出
         victory_conditions = data.get("victory_conditions", [])
 
+        # v1.2.14: 特殊エラー条件設定の抽出
+        error_handling = data.get("error_handling")
+
         # Stageオブジェクトの作成
         return Stage(
             id=data["id"],
@@ -488,7 +491,8 @@ class StageLoader:
             goal_position=goal_position,
             allowed_apis=allowed_apis,
             constraints=constraints,
-            victory_conditions=victory_conditions
+            victory_conditions=victory_conditions,
+            error_handling=error_handling
         )
     
     def get_available_stages(self) -> List[str]:

@@ -126,6 +126,12 @@ class GameStateManager:
                 "result": result.result.value,
                 "message": result.message
             }
+            # v1.2.14: 攻撃対象の種別・違反種別をコンテキストに付与（stage15の前提条件判定用）
+            extra_data = getattr(result, 'extra_data', None) or {}
+            if "enemy_type" in extra_data:
+                context["target_enemy_type"] = extra_data["enemy_type"]
+            if "violation_type" in extra_data:
+                context["violation_type"] = extra_data["violation_type"]
             self.special_error_handler.record_action(action_name, context)
 
         # ゲーム状態の更新（成功・失敗に関わらずターン消費）
@@ -1223,11 +1229,15 @@ class SpecialErrorHandler:
     
     def check_special_conditions(self, game_state: GameState) -> Optional[Dict[str, str]]:
         """特殊条件をチェックして適切なエラーメッセージを返す"""
-        if self.stage_id != "stage13":
-            return None  # stage13以外では特殊処理なし
-        
-        # stage13: 特殊敵との条件付き戦闘チェック
-        return self._check_stage13_conditions(game_state)
+        if self.stage_id == "stage13":
+            # stage13: 特殊敵との条件付き戦闘チェック（鍵アイテム型シーケンス）
+            return self._check_stage13_conditions(game_state)
+
+        if self.stage_id == "stage15":
+            # stage15: 大型敵撃破が前提条件の2x3特殊敵チェック
+            return self._check_stage15_conditions(game_state)
+
+        return None  # それ以外のステージでは特殊処理なし
     
     def _check_stage13_conditions(self, game_state: GameState) -> Optional[Dict[str, str]]:
         """stage13の特殊条件をチェック"""
@@ -1275,7 +1285,30 @@ class SpecialErrorHandler:
                 }
         
         return None
-    
+
+    def _check_stage15_conditions(self, game_state: GameState) -> Optional[Dict[str, str]]:
+        """stage15: 大型敵未撃破のまま2x3特殊敵(shadow_lord)を直接攻撃した違反をチェック"""
+        if not self.action_sequence:
+            return None
+
+        # AttackCommandが付与した違反タグ（no_key_attack）を確認
+        last_action = self.action_sequence[-1]
+        if (last_action["action"] != "attack" or
+                last_action["context"].get("violation_type") != "no_key_attack"):
+            return None
+
+        default = {
+            "message": "2x3特殊敵を倒すには大型敵を先に撃破する必要があります。",
+            "hint": "2x2敵→3x3敵の順序で撃破してください"
+        }
+        config = self.error_config.get("no_key_attack", default)
+
+        return {
+            "type": "no_key_attack",
+            "message": config.get("message", default["message"]),
+            "hint": config.get("hint", default["hint"])
+        }
+
     def _player_has_key(self, game_state: GameState, key_name: str) -> bool:
         """プレイヤーが指定された鍵を持っているかチェック"""
         # プレイヤーの装備やインベントリから鍵を探す
